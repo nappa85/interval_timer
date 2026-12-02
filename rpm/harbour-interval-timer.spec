@@ -1,19 +1,16 @@
 Name:       harbour-interval-timer
 Summary:    Interval training timer
-Version:    0.1.4
+Version:    0.2.0
 Release:    1
 License:    BSD-3-Clause
 URL:        https://github.com/nappa85/interval_timer
 Source0:    %{name}-%{version}.tar.bz2
 Requires:   sailfishsilica-qt5 >= 0.10.9
-Requires:   qt5-qtcore
-Requires:   qt5-qtdeclarative
 Requires:   qt5-qtmultimedia
-Requires:   qt5-qtmultimedia-plugin-mediaservice-gstmediaplayer
 Requires:   qt5-qtmultimedia-plugin-audio-pulseaudio
 Requires:   nemo-qml-plugin-configuration-qt5
 Requires:   nemo-qml-plugin-notifications-qt5
-Requires:   qml(Nemo.KeepAlive)
+Requires:   libkeepalive
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
@@ -50,5 +47,25 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
-* Wed Aug 19 2026 Marco Napetti <marco.napetti@proton.me> - 1.0.0-1
+* Wed Dec 02 2026 Marco Napetti <marco.napetti@proton.me> - 0.2.0-1
+- Larger countdown that scales to fill the screen.
+- Restart button at the end of a workout.
+- Translations in 39 languages.
+- Harbour-compliant package dependencies.
+
+* Thu Aug 20 2026 Marco Napetti <marco.napetti@proton.me> - 0.1.4-1
+- Save the current workout settings as the default.
+
+* Thu Aug 20 2026 Marco Napetti <marco.napetti@proton.me> - 0.1.3-1
+- Keep the screen on while the workout is running.
+
+* Thu Aug 20 2026 Marco Napetti <marco.napetti@proton.me> - 0.1.2-1
+- Fix missing beeps: request the Audio sandbox permission and require the
+  PulseAudio Qt Multimedia plugin.
+- Beep on every second of the start countdown.
+
+* Thu Aug 20 2026 Marco Napetti <marco.napetti@proton.me> - 0.1.1-1
+- Sliders with - and + buttons for single steps (hold to repeat).
+
+* Wed Aug 19 2026 Marco Napetti <marco.napetti@proton.me> - 0.1.0-1
 - Initial release.

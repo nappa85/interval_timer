@@ -33,12 +33,12 @@ Page
 
     function phaseTitle() {
         if (phase === "start")
-            return "Get ready"
+            return qsTr("Get ready")
         if (phase === "set")
-            return "Set " + currentSet + " of " + sets
+            return qsTr("Set %1 of %2").arg(currentSet).arg(sets)
         if (phase === "rest")
-            return "Rest"
-        return "Workout complete!"
+            return qsTr("Rest")
+        return qsTr("Workout complete!")
     }
 
     function remainingSeconds() {
@@ -141,47 +141,72 @@ Page
     SilicaFlickable
     {
         anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
+        contentHeight: height
 
-        Column
-        {
-            id: column
+        PageHeader {
+            id: header
+            title: qsTr("Workout")
+        }
+
+        Label {
+            id: phaseLabel
+            anchors.top: header.bottom
+            x: Theme.horizontalPageMargin
+            width: parent.width - 2 * Theme.horizontalPageMargin
+            horizontalAlignment: Text.AlignHCenter
+            text: page.phaseTitle()
+            color: Theme.highlightColor
+            font.pixelSize: Theme.fontSizeExtraLarge
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Theme.fontSizeMedium
+        }
+
+        // Fills all the space between the phase title and the controls, and
+        // scales the digits to the largest size that fits, so the remaining
+        // time stays readable from across the room in both orientations.
+        Label {
+            id: timeLabel
+            anchors {
+                top: phaseLabel.bottom
+                bottom: bottomColumn.top
+                left: parent.left
+                right: parent.right
+                leftMargin: Theme.horizontalPageMargin
+                rightMargin: Theme.horizontalPageMargin
+            }
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: page.phase === "done" ? "✓" : page.fmt(page.remainingSeconds())
+            color: page.phase === "rest" ? "#7cb342" : (page.phase === "set" ? Theme.primaryColor : Theme.secondaryHighlightColor)
+            font.pixelSize: Math.max(Theme.fontSizeHuge, height)
+            font.bold: true
+            fontSizeMode: Text.Fit
+            minimumPixelSize: Theme.fontSizeHuge
+        }
+
+        Column {
+            id: bottomColumn
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.paddingLarge
             width: parent.width
-
-            PageHeader { title: "Workout" }
-
-            Label {
-                id: phaseLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: page.phaseTitle()
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeLarge
-            }
+            spacing: Theme.paddingMedium
 
             Label {
-                id: timeLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
                 horizontalAlignment: Text.AlignHCenter
-                text: page.phase === "done" ? "✓" : page.fmt(page.remainingSeconds())
-                color: page.phase === "rest" ? "#7cb342" : (page.phase === "set" ? Theme.primaryColor : Theme.secondaryHighlightColor)
-                font.pixelSize: Theme.fontSizeHuge * 1.6
-                font.bold: true
-            }
-
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
+                wrapMode: Text.Wrap
                 text: {
                     if (page.phase === "done")
-                        return "All " + page.sets + " sets completed"
+                        return qsTr("Sets completed: %1").arg(page.sets)
                     if (page.phase === "set" && page.restDuration > 0)
-                        return "then " + page.fmt(page.restDuration) + " rest"
+                        return qsTr("then %1 rest").arg(page.fmt(page.restDuration))
                     if (page.phase === "rest")
-                        return "next: set " + (page.currentSet + 1) + " of " + page.sets
+                        return qsTr("next: set %1 of %2").arg(page.currentSet + 1).arg(page.sets)
                     return ""
                 }
                 color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSizeLarge
                 visible: text.length > 0
             }
 
@@ -193,11 +218,22 @@ Page
                                     : (page.phase === "done" ? 1 : 0)
             }
 
-            Button {
-                id: stopButton
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: page.phase === "done" ? "Back" : "Stop"
-                onClicked: pageStack.pop()
+                spacing: Theme.paddingLarge
+
+                Button {
+                    id: restartButton
+                    visible: page.phase === "done"
+                    text: qsTr("Restart")
+                    onClicked: page.startWorkout()
+                }
+
+                Button {
+                    id: stopButton
+                    text: page.phase === "done" ? qsTr("Back") : qsTr("Stop")
+                    onClicked: pageStack.pop()
+                }
             }
         }
     }

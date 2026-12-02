@@ -72,7 +72,15 @@ jobs:
       - name: Build the app RPM in the Sailfish SDK container
         run: |
           set -euxo pipefail
-          docker create --name interval-timer-build coderus/sailfishos-platform-sdk-aarch64 sleep infinity
+          # seccomp: the SDK's sb2d is a 32-bit i386 binary that opens its
+          # sockets via socketcall(2); Docker 29.4.x's builtin seccomp profile
+          # makes socketcall return ENOSYS, so sb2 (and every mb2 build) fails
+          # with "sb2d: Fatal: Failed to create server socket".
+          # tools/sailfish-sdk-seccomp.json is Docker's own upstream default
+          # profile (moby docker-v29.9.3, socketcall allowed again).
+          docker create --name interval-timer-build \
+            --security-opt seccomp=tools/sailfish-sdk-seccomp.json \
+            coderus/sailfishos-platform-sdk-aarch64 sleep infinity
           docker start interval-timer-build
           trap 'docker rm -f interval-timer-build >/dev/null 2>&1 || true' EXIT
 

@@ -1,0 +1,97 @@
+name: CI
+
+# Quality gates on every push and pull request, independent of the release
+# packaging workflow (release.yml builds and publishes the RPM).
+#   QML  : qmllint syntax over qml/
+#   i18n : tools/build-qm.sh --check (catalogs in sync with qsTr() strings)
+#   RPM  : mb2 build + mb2 check --suites harbour (Jolla Harbour validation)
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Same SDK image and target as ElectricEel's CI (tag 5.2.0.15 == the mb2
+  # target below), pinned by digest.
+  SAILFISH_SDK_IMAGE: coderus/sailfishos-platform-sdk-aarch64:5.2.0.15@sha256:e5f7596d14502746b308c3dde36f65fc25d7f76c45a01acaed56a1f55b76f592
+  SAILFISH_TARGET: SailfishOS-5.2.0.15-aarch64
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qml:
+    name: QML lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Qt QML tools
+        run: sudo apt-get update && sudo apt-get install -y qtdeclarative5-dev-tools
+      - name: qmllint syntax check
+        # Qt 5.15 qmllint is a pure syntax verifier: it parses QML with
+        # QQmlJS and never resolves imports, so the Sailfish-only modules
+        # (Sailfish.Silica, Nemo.*) cannot cause false positives.
+        # Non-zero exit means a real syntax error.
+        run: |
+          export PATH="$PATH:/usr/lib/qt5/bin:/usr/lib/x86_64-linux-gnu/qt5/bin"
+          command -v qmllint
+          qmllint qml/harbour-interval-timer.qml qml/components/*.qml qml/cover/*.qml qml/pages/*.qml
+
+  i18n:
+    name: Translations freshness (lupdate/lrelease)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Rebuild catalogs and fail on drift
+        # tools/build-qm.sh bootstraps pinned Qt linguist tools from the
+        # PySide6-Essentials wheel (no system Qt needed) and fails when the
+        # committed translations/*.ts/*.qm differ from a fresh extraction,
+        # so UI string changes can never ship without catalogs.
+        run: bash tools/build-qm.sh --check
+
+  harbour:
+    name: RPM build and Harbour validation (aarch64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Free disk space for the Sailfish SDK image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/powershell
+          sudo apt-get clean
+          df -h
+
+      - name: Pull Sailfish Platform SDK
+        run: docker pull "$SAILFISH_SDK_IMAGE"
+
+      - name: Build RPM and run Harbour validation
+        run: |
+          set -euxo pipefail
+          # seccomp: the SDK's sb2d is a 32-bit i386 binary that opens its
+          # sockets via socketcall(2); Docker 29.4.x's builtin seccomp profile
+          # makes socketcall return ENOSYS, so sb2 (and every mb2 build) fails
+          # with "sb2d: Fatal: Failed to create server socket".
+          # tools/sailfish-sdk-seccomp.json is Docker's own upstream default
+          # profile (moby docker-v29.9.3, socketcall allowed again).
+          docker create --name interval-timer-ci \
+            --security-opt seccomp=tools/sailfish-sdk-seccomp.json \
+            "$SAILFISH_SDK_IMAGE" sleep infinity
+          trap 'docker rm -f interval-timer-ci >/dev/null 2>&1 || true' EXIT
+          docker start interval-timer-ci
+
+          docker cp . interval-timer-ci:/home/mersdk/interval_timer
+          docker exec -u root interval-timer-ci chown -R mersdk:mersdk /home/mersdk/interval_timer
+          docker exec interval-timer-ci rm -fr /home/mersdk/interval_timer/.git
+          docker exec -w /home/mersdk/interval_timer interval-timer-ci \
+            mb2 --target "$SAILFISH_TARGET" build
+          docker exec -w /home/mersdk/interval_timer interval-timer-ci \
+            mb2 --target "$SAILFISH_TARGET" check --suites harbour

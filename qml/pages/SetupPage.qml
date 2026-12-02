@@ -111,24 +111,24 @@ Page
         PullDownMenu
         {
             MenuItem {
-                text: "Save as preset"
+                text: qsTr("Save as preset")
                 onClicked: pageStack.push(savePresetDialog)
             }
             MenuItem {
-                text: "Save as default"
+                text: qsTr("Save as default")
                 onClicked: {
                     page.saveDefault()
-                    notification.summary = "Saved as default"
+                    notification.summary = qsTr("Saved as default")
                     notification.publish()
                 }
             }
             MenuItem {
-                text: "Load preset"
+                text: qsTr("Load preset")
                 enabled: page.presetCount > 0
                 onClicked: pageStack.push(loadPresetDialog)
             }
             MenuItem {
-                text: "Delete preset"
+                text: qsTr("Delete preset")
                 enabled: page.presetCount > 0
                 onClicked: pageStack.push(deletePresetDialog)
             }
@@ -141,7 +141,7 @@ Page
 
             PageHeader { title: "Interval Timer" }
 
-            SectionHeader { text: "Workout" }
+            SectionHeader { text: qsTr("Workout") }
 
             SteppedSlider {
                 id: setsSlider
@@ -150,7 +150,7 @@ Page
                 maximumValue: 30
                 stepSize: 1
                 value: page.sets
-                label: "Sets"
+                label: qsTr("Sets")
                 valueText: value
                 onValueChanged: if (page.initialized) page.sets = value
             }
@@ -162,7 +162,7 @@ Page
                 maximumValue: 600
                 stepSize: 1
                 value: page.setDuration
-                label: "Set duration (s)"
+                label: qsTr("Set duration (s)")
                 valueText: page.fmt(value)
                 onValueChanged: if (page.initialized) page.setDuration = value
             }
@@ -174,8 +174,8 @@ Page
                 maximumValue: 600
                 stepSize: 1
                 value: page.restDuration
-                label: "Rest duration (s)"
-                valueText: value === 0 ? "none" : page.fmt(value)
+                label: qsTr("Rest duration (s)")
+                valueText: value === 0 ? qsTr("none") : page.fmt(value)
                 onValueChanged: if (page.initialized) page.restDuration = value
             }
 
@@ -185,13 +185,13 @@ Page
                 height: Theme.itemSizeExtraSmall
                 verticalAlignment: Text.AlignVCenter
                 color: Theme.secondaryHighlightColor
-                text: "Total: ~" + page.fmt(page.totalSeconds())
+                text: qsTr("Total: ~%1").arg(page.fmt(page.totalSeconds()))
             }
 
             Button {
                 id: startButton
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Start"
+                text: qsTr("Start")
                 onClicked: pageStack.push(Qt.resolvedUrl("TimerPage.qml"), {
                                              sets: page.sets,
                                              setDuration: page.setDuration,
@@ -211,7 +211,7 @@ Page
 
             onAccepted: {
                 page.savePreset(textField.text.trim())
-                notification.summary = "Preset saved"
+                notification.summary = qsTr("Preset saved")
                 notification.publish()
             }
 
@@ -219,13 +219,13 @@ Page
                 id: saveCol
                 width: parent.width
 
-                DialogHeader { title: "Save preset" }
+                DialogHeader { title: qsTr("Save preset") }
 
                 TextField {
                     id: nameField
                     width: parent.width
-                    placeholderText: "Preset name"
-                    label: "Preset name"
+                    placeholderText: qsTr("Preset name")
+                    label: qsTr("Preset name")
                     EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                     EnterKey.onClicked: saveDlg.accept()
                     onTextChanged: saveDlg.textField = nameField
@@ -248,7 +248,7 @@ Page
 
             onAccepted: {
                 page.loadPreset(loadCombo.currentIndex)
-                notification.summary = "Preset loaded"
+                notification.summary = qsTr("Preset loaded")
                 notification.publish()
             }
 
@@ -256,12 +256,12 @@ Page
                 id: loadCol
                 width: parent.width
 
-                DialogHeader { title: "Load preset" }
+                DialogHeader { title: qsTr("Load preset") }
 
                 ComboBox {
                     id: loadCombo
                     width: parent.width
-                    label: "Preset"
+                    label: qsTr("Preset")
                     menu: ContextMenu {
                         Repeater {
                             model: presetMenu
@@ -281,7 +281,7 @@ Page
 
             onAccepted: {
                 page.deletePreset(delCombo.currentIndex)
-                notification.summary = "Preset deleted"
+                notification.summary = qsTr("Preset deleted")
                 notification.publish()
             }
 
@@ -289,12 +289,12 @@ Page
                 id: delCol
                 width: parent.width
 
-                DialogHeader { title: "Delete preset" }
+                DialogHeader { title: qsTr("Delete preset") }
 
                 ComboBox {
                     id: delCombo
                     width: parent.width
-                    label: "Preset"
+                    label: qsTr("Preset")
                     menu: ContextMenu {
                         Repeater {
                             model: presetMenu

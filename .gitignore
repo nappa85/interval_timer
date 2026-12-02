@@ -26,3 +26,7 @@ ui_*.h
 *.swp
 *.swo
 .DS_Store
+
+# Python bytecode (tools/*.py)
+__pycache__/
+*.py[cod]
